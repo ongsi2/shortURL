@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f5f7fa;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .url-box {
+      background: white;
+      padding: 12px;
+      border-radius: 6px;
+      border: 2px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .url-box a {
+      color: #667eea;
+      text-decoration: none;
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+
+    .copy-btn:hover {
+      background: #5568d3;
+    }
+
+    .stats {
+      margin-top: 10px;
+      padding: 10px;
+      background: white;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .error {
+      background: #fee;
+      color: #c33;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 15px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .footer {
+      margin-top: 30px;
+      text-align: center;
+      color: #999;
+      font-size: 12px;
+    }
+
+    /* Loading Spinner */
+    .loading-spinner {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .loading-spinner.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Compression Animation */
+    .compressing {
+      animation: compress 0.6s ease-in-out;
+    }
+
+    @keyframes compress {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.95) rotateX(5deg); opacity: 0.8; }
+      100% { transform: scale(1); }
+    }
+
+    /* Result animations */
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f5f7fa;
+      border-radius: 8px;
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .result.show {
+      display: block;
+      animation: slideUpFadeIn 0.5s ease-out forwards;
+    }
+
+    @keyframes slideUpFadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Success checkmark */
+    .success-icon {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4caf50;
+      margin-right: 8px;
+      position: relative;
+      animation: scaleIn 0.3s ease-out;
+    }
+
+    @keyframes scaleIn {
+      0% { transform: scale(0); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .success-icon::after {
+      content: '✓';
+      position: absolute;
+      color: white;
+      font-size: 14px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* URL typing effect */
+    .url-box a {
+      color: #667eea;
+      text-decoration: none;
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .typing {
+      overflow: hidden;
+      border-right: 2px solid #667eea;
+      white-space: nowrap;
+      animation: typing 0.8s steps(40) forwards, blink 0.75s step-end infinite;
+    }
+
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; border-right: none; }
+    }
+
+    @keyframes blink {
+      50% { border-color: transparent; }
+    }
+
+    /* Button loading state */
+    button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Pulse effect on copy */
+    .pulse {
+      animation: pulse 0.4s ease-out;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* Error shake */
+    .error.show {
+      display: block;
+      animation: shake 0.5s ease-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    /* Container entrance */
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+      animation: fadeInScale 0.5s ease-out;
+    }
+
+    @keyframes fadeInScale {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>URL Shortener</h1>
+    <p class="subtitle">긴 URL을 짧게 만들어보세요</p>
+
+    <form id="shortenForm">
+      <div class="input-group">
+        <label for="originalUrl">원본 URL</label>
+        <input
+          type="url"
+          id="originalUrl"
+          placeholder="https://example.com/very/long/url"
+          required
+        >
+      </div>
+
+      <div class="input-group">
+        <label for="customCode">커스텀 코드 (선택사항)</label>
+        <input
+          type="text"
+          id="customCode"
+          placeholder="my-custom-code"
+          pattern="[a-zA-Z0-9-_]+"
+        >
+      </div>
+
+      <button type="submit" id="submitBtn">단축하기</button>
+    </form>
+
+    <div class="loading-spinner" id="loading">
+      <div class="spinner"></div>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <div class="result" id="result">
+      <h3><span class="success-icon"></span>단축 완료!</h3>
+      <div class="url-box">
+        <a id="shortUrl" href="" target="_blank"></a>
+        <button class="copy-btn" onclick="copyUrl()">복사</button>
+      </div>
+      <div class="stats">
+        <strong>원본 URL:</strong> <span id="originalUrlDisplay"></span>
+      </div>
+    </div>
+
+    <div class="footer">
+      Made with Express.js | In-memory storage
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('shortenForm');
+    const result = document.getElementById('result');
+    const error = document.getElementById('error');
+    const loading = document.getElementById('loading');
+    const submitBtn = document.getElementById('submitBtn');
+    const shortUrlEl = document.getElementById('shortUrl');
+    const originalUrlDisplay = document.getElementById('originalUrlDisplay');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const originalUrl = document.getElementById('originalUrl').value;
+      const customCode = document.getElementById('customCode').value;
+
+      // Reset states
+      error.classList.remove('show');
+      result.classList.remove('show');
+
+      // Show loading, disable button, add compression effect
+      loading.classList.add('show');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '압축 중...';
+      form.classList.add('compressing');
+
+      try {
+        // Add small delay for animation effect
+        await new Promise(resolve => setTimeout(resolve, 600));
+
+        const response = await fetch('/api/shorten', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            url: originalUrl,
+            customCode: customCode || undefined
+          })
+        });
+
+        const data = await response.json();
+
+        // Hide loading
+        loading.classList.remove('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '단축하기';
+        form.classList.remove('compressing');
+
+        if (response.ok) {
+          // Set URL without typing effect first
+          shortUrlEl.href = data.shortUrl;
+          shortUrlEl.textContent = '';
+          originalUrlDisplay.textContent = data.originalUrl;
+
+          // Show result with animation
+          result.classList.add('show');
+
+          // Typing effect for short URL
+          const urlText = data.shortUrl;
+          let index = 0;
+          shortUrlEl.classList.add('typing');
+
+          const typeInterval = setInterval(() => {
+            if (index < urlText.length) {
+              shortUrlEl.textContent += urlText[index];
+              index++;
+            } else {
+              clearInterval(typeInterval);
+              shortUrlEl.classList.remove('typing');
+            }
+          }, 30);
+
+          // Clear form
+          document.getElementById('customCode').value = '';
+        } else {
+          error.textContent = data.error || 'An error occurred';
+          error.classList.add('show');
+        }
+      } catch (err) {
+        loading.classList.remove('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '단축하기';
+        form.classList.remove('compressing');
+
+        error.textContent = 'Failed to shorten URL';
+        error.classList.add('show');
+      }
+    });
+
+    function copyUrl() {
+      const url = shortUrlEl.textContent;
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+
+        // Add pulse animation
+        btn.classList.add('pulse');
+        btn.textContent = '✓ 복사됨!';
+
+        setTimeout(() => {
+          btn.classList.remove('pulse');
+          btn.textContent = originalText;
+        }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
